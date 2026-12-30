@@ -18,6 +18,7 @@
 
     <properties>
         <ban-junit4-imports.skip>false</ban-junit4-imports.skip>
+        <hpi.bundledArtifacts>commons-codec,commons-compress,commons-io,yet-another-docker-java</hpi.bundledArtifacts>
     </properties>
 
     <dependencies>
