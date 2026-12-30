@@ -3,11 +3,11 @@ package com.github.kostyasha.yad;
 import com.github.kostyasha.yad.connector.CredentialsYADockerConnector;
 import com.github.kostyasha.yad.other.ConnectorType;
 import hudson.util.XStream2;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static com.github.kostyasha.yad.other.ConnectorType.HTTPCLIENT5;
 import static com.github.kostyasha.yad.other.ConnectorType.NETTY;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class ConnectorTransportTest {
     private final XStream2 xml = new XStream2();

@@ -1,23 +1,21 @@
 package com.github.kostyasha.yad;
 
 import jenkins.model.Jenkins;
-import org.junit.Ignore;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import static com.github.kostyasha.yad.other.ConnectorType.NETTY;
 
 /**
  * @author Kanstantsin Shautsou
  */
+@WithJenkins
 public class TaskStepTest {
-    @Rule
-    public JenkinsRule jRule = new JenkinsRule();
-
-    @Ignore
+    @Disabled
     @Test
-    public void actionTask() throws Exception {
+    public void actionTask(JenkinsRule jRule) throws Exception {
         final Jenkins jenkins = jRule.getInstance();
 
         final DockerSlaveTemplate slaveTemplate = new DockerSlaveTemplate();

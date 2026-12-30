@@ -15,11 +15,10 @@ import hudson.plugins.sshslaves.SSHLauncher;
 import hudson.plugins.sshslaves.verifiers.NonVerifyingKeyVerificationStrategy;
 import hudson.plugins.sshslaves.verifiers.SshHostKeyVerificationStrategy;
 import hudson.slaves.DumbSlave;
-import org.junit.Ignore;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import static com.github.kostyasha.yad.other.ConnectorType.JERSEY;
 import static org.awaitility.Awaitility.await;
@@ -30,17 +29,12 @@ import static org.hamcrest.core.IsNull.notNullValue;
 /**
  * @author Kanstantsin Shautsou
  */
-@Ignore
+@Disabled
+@WithJenkins
 public class DockerShellStepIT {
 
-    @Rule
-    public TemporaryFolder folder = new TemporaryFolder();
-
-    @Rule
-    public JenkinsRule jRule = new JenkinsRule();
-
     @Test
-    public void testDockerShellStep() throws Throwable {
+    public void testDockerShellStep(JenkinsRule jRule) throws Throwable {
         jRule.getInstance().setNumExecutors(0);
 //        jRule.createSlave();
 //        jRule.createSlave("my-slave", "remote-slave", new EnvVars());

@@ -2,7 +2,7 @@ package com.github.kostyasha.yad.utils;
 
 import com.github.kostyasha.yad_docker_java.com.github.dockerjava.api.model.AuthConfig;
 import com.github.kostyasha.yad_docker_java.com.github.dockerjava.api.model.AuthConfigurations;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import static com.github.kostyasha.yad.utils.DockerJavaUtils.getAuthConfig;
 import static org.hamcrest.MatcherAssert.assertThat;

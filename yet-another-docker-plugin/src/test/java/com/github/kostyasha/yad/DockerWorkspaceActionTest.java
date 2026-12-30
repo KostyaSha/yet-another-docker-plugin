@@ -6,28 +6,29 @@ import hudson.model.FreeStyleProject;
 import hudson.model.Item;
 import jenkins.model.Jenkins;
 import hudson.slaves.RetentionStrategy;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.MockAuthorizationStrategy;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@WithJenkins
 public class DockerWorkspaceActionTest {
-    @Rule public JenkinsRule j = new JenkinsRule();
-    @Rule public TemporaryFolder tmp = new TemporaryFolder();
+    @TempDir
+    Path tmp;
 
     @Test
-    public void browsesRecordedWorkspaceAfterAgentRemovalAndBuildReload() throws Exception {
-        Path agentRoot = tmp.newFolder("agent").toPath();
-        Path controllerRoot = tmp.newFolder("share").toPath();
+    public void browsesRecordedWorkspaceAfterAgentRemovalAndBuildReload(JenkinsRule j) throws Exception {
+        Path agentRoot = Files.createDirectory(tmp.resolve("agent"));
+        Path controllerRoot = Files.createDirectory(tmp.resolve("share"));
         DockerSlaveTemplate template = new DockerSlaveTemplate();
         template.setRemoteFs(agentRoot.toString());
         template.setRemoteFsMapping(controllerRoot.toString());

@@ -10,33 +10,31 @@ import com.github.kostyasha.yad_docker_java.com.github.dockerjava.api.model.Auth
 import hudson.model.TaskListener;
 import jenkins.authentication.tokens.api.AuthenticationTokenSource;
 import org.jenkinsci.plugins.docker.commons.credentials.DockerRegistryToken;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.TestExtension;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 import org.mockito.ArgumentCaptor;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@WithJenkins
 public class DockerPullImageCredentialsTest {
     private static final String REGISTRY = "registry.example.test:5000";
     private static final String IMAGE = REGISTRY + "/agent:latest";
 
-    @Rule
-    public JenkinsRule j = new JenkinsRule();
-
     @Test
-    public void discoversAndUsesRegistryTokenForMatchingHost() throws Exception {
+    public void discoversAndUsesRegistryTokenForMatchingHost(JenkinsRule j) throws Exception {
         registerTokenCredential();
         var options = new DockerRegistryCredential.DescriptorImpl().doFillCredentialsIdItems(j.jenkins);
         assertTrue(options.stream().anyMatch(option -> "ecr:region:aws".equals(option.value)));
@@ -50,14 +48,14 @@ public class DockerPullImageCredentialsTest {
     }
 
     @Test
-    public void doesNotSendRegistryTokenToAnotherHost() throws Exception {
+    public void doesNotSendRegistryTokenToAnotherHost(JenkinsRule j) throws Exception {
         registerTokenCredential();
         PullImageCmd command = pull(List.of(new DockerRegistryCredential("other.example.test", "ecr:region:aws")));
         verify(command, never()).withAuthConfig(any());
     }
 
     @Test
-    public void preservesExistingDockerRegistryAuthMappings() throws Exception {
+    public void preservesExistingDockerRegistryAuthMappings(JenkinsRule j) throws Exception {
         SystemCredentialsProvider.getInstance().getCredentials().add(
                 new DockerRegistryAuthCredentials(CredentialsScope.GLOBAL, "legacy", "",
                         "legacy-user", "legacy-password", ""));

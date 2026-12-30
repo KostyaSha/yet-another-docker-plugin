@@ -7,13 +7,14 @@ import com.github.kostyasha.yad_docker_java.com.github.dockerjava.api.model.Bind
 import com.github.kostyasha.yad_docker_java.com.github.dockerjava.api.model.HostConfig;
 import com.github.kostyasha.yad_docker_java.com.github.dockerjava.api.model.PropagationMode;
 import hudson.util.FormValidation;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -24,11 +25,11 @@ public class DockerCreateContainerTest {
         String label = "a".repeat(63);
         String longest = String.join(".", label, label, label, "a".repeat(61));
         for (String valid : new String[]{null, "", "  ", "a", "9-Agent.example.local", label, longest}) {
-            assertEquals(valid, FormValidation.Kind.OK, descriptor.doCheckHostname(valid).kind);
+            assertEquals(FormValidation.Kind.OK, descriptor.doCheckHostname(valid).kind, valid);
         }
         for (String invalid : List.of("foo_bar-invalid", "-agent", "agent-", ".agent", "agent.", "a..b",
                 " agent", "agent ", "a b", "é", label + "a", longest + "a")) {
-            assertEquals(invalid, FormValidation.Kind.ERROR, descriptor.doCheckHostname(invalid).kind);
+            assertEquals(FormValidation.Kind.ERROR, descriptor.doCheckHostname(invalid).kind, invalid);
         }
     }
 
@@ -111,11 +112,11 @@ public class DockerCreateContainerTest {
         assertNull(hostConfig(settings).getStorageOpt());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsStorageOptionsWithoutAnEqualsSign() {
         DockerCreateContainer settings = new DockerCreateContainer();
         settings.setStorageOptsString("size=50GB\ninvalid");
-        hostConfig(settings);
+        assertThrows(IllegalArgumentException.class, () -> hostConfig(settings));
     }
 
     @Test
@@ -137,11 +138,11 @@ public class DockerCreateContainerTest {
         assertNull(hostConfig(settings).getTmpFs());
     }
 
-    @Test(expected = IllegalArgumentException.class)
+    @Test
     public void rejectsRelativeTmpfsMountPaths() {
         DockerCreateContainer settings = new DockerCreateContainer();
         settings.setTmpfsMounts("run:size=64m");
-        hostConfig(settings);
+        assertThrows(IllegalArgumentException.class, () -> hostConfig(settings));
     }
 
     @Test
