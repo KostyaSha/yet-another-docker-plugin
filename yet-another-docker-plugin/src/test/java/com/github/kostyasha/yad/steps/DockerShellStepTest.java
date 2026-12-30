@@ -4,14 +4,14 @@ import com.github.kostyasha.yad.steps.DockerShellStep.ScriptPlatform;
 import com.github.kostyasha.yad_docker_java.com.github.dockerjava.api.command.CreateContainerCmd;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -56,7 +56,7 @@ public class DockerShellStepTest {
         Map<String, String> files = new HashMap<>();
         try (TarArchiveInputStream tar = new TarArchiveInputStream(platform.archive(script, executor))) {
             TarArchiveEntry entry;
-            while ((entry = tar.getNextTarEntry()) != null) {
+            while ((entry = tar.getNextEntry()) != null) {
                 files.put(entry.getName(), new String(tar.readAllBytes(), UTF_8));
             }
         }

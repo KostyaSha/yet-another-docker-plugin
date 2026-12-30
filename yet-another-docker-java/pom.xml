@@ -16,6 +16,14 @@
         <shade-prefix>com.github.kostyasha.yad_docker_java</shade-prefix>
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
         <docker-java.version>3.7.1</docker-java.version>
+        <!-- Never shade the output of a previous build back into itself. -->
+        <maven.jar.forceCreation>true</maven.jar.forceCreation>
+        <maven.source.forceCreation>true</maven.source.forceCreation>
+        <!-- The combined JAR cannot use individual JPMS and OSGi descriptors or signatures. -->
+        <shade.signatures>META-INF/*.SF,META-INF/*.DSA,META-INF/*.RSA</shade.signatures>
+        <shade.metadata>META-INF/NOTICE*,META-INF/MANIFEST.MF,META-INF/DEPENDENCIES,META-INF/LICENSE*</shade.metadata>
+        <shade.descriptors>**/module-info.class,**/module-info.java,module-info.yml,pom.xml,META-INF/versions/*/OSGI-INF/MANIFEST.MF</shade.descriptors>
+        <shade.excludes>${shade.signatures},${shade.metadata},${shade.descriptors}</shade.excludes>
     </properties>
 
     <repositories>
@@ -54,6 +62,13 @@
             <artifactId>docker-java-core</artifactId>
             <version>${docker-java.version}</version>
             <optional>true</optional>
+            <exclusions>
+                <!-- Guava already contains ListenableFuture. The placeholder JAR has no classes or sources. -->
+                <exclusion>
+                    <groupId>com.google.guava</groupId>
+                    <artifactId>listenablefuture</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>com.github.docker-java</groupId>
@@ -95,7 +110,32 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <targetPath>META-INF/${project.artifactId}</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
+            <!-- Shade attaches the final sources JAR after relocating dependency sources. -->
+            <plugin>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>3.4.0</version>
+                <configuration>
+                    <attach>false</attach>
+                </configuration>
+                <executions>
+                    <execution>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>jar-no-fork</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -110,16 +150,22 @@
                     <!--${project.build.directory}/dependency-reduced-pom.xml-->
                     <!--</dependencyReducedPomLocation>-->
                     <filters>
+                        <!-- A wildcard filter also requests this module's own sources from the repository. -->
+                        <filter><artifact>com.fasterxml.*:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>com.github.docker-java:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>com.google.*:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>com.kohlschutter.*:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>com.squareup.*:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>commons-*:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>io.netty:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>jakarta.*:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>net.java.dev.jna:*</artifact><excludes>${shade.excludes}</excludes></filter>
+                        <filter><artifact>org.*:*</artifact><excludes>${shade.excludes}</excludes></filter>
                         <filter>
-                            <artifact>*:*</artifact>
+                            <artifact>org.bouncycastle:bcutil-jdk18on</artifact>
                             <excludes>
-                                <exclude>META-INF/*.SF</exclude>
-                                <exclude>META-INF/*.DSA</exclude>
-                                <exclude>META-INF/*.RSA</exclude>
-                                <exclude>META-INF/NOTICE*</exclude>
-                                <exclude>META-INF/MANIFEST.MF</exclude>
-                                <exclude>META-INF/DEPENDENCIES</exclude>
-                                <exclude>META-INF/LICENSE*</exclude>
+                                <!-- The same package documentation is shipped by bcprov. -->
+                                <exclude>org/bouncycastle/asn1/package-info.java</exclude>
                             </excludes>
                         </filter>
                     </filters>
@@ -259,6 +305,9 @@
                         </relocation>
                     </relocations>
                     <transformers>
+                        <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
+                            <resource>META-INF/io.netty.versions.properties</resource>
+                        </transformer>
                         <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer" />
                         <transformer implementation="org.apache.maven.plugins.shade.resource.PluginXmlResourceTransformer" />
                     </transformers>

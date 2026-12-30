@@ -4,27 +4,18 @@ import com.github.kostyasha.yad.strategy.DockerCloudRetentionStrategy;
 import com.github.kostyasha.yad.strategy.DockerOnceRetentionStrategy;
 import hudson.model.Descriptor;
 import hudson.slaves.RetentionStrategy;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.Mock;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.junit.jupiter.api.Test;
 
 import static com.github.kostyasha.yad.DockerProvisioningStrategy.notAllowedStrategy;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
  * @author Kanstantsin Shautsou
  */
-@RunWith(MockitoJUnitRunner.class)
 public class DockerProvisioningStrategyTest {
-
-    @Mock
-    private DockerSlaveTemplate mockTemplate;
-
-    @Mock
-    private DockerOnceRetentionStrategy mockDockerOnce;
 
     @Test
     public void nullTemplate() {
@@ -49,12 +40,13 @@ public class DockerProvisioningStrategyTest {
 
     @Test
     public void dockerOnceRetention2() {
+        DockerSlaveTemplate mockTemplate = mock(DockerSlaveTemplate.class);
+        DockerOnceRetentionStrategy mockDockerOnce = mock(DockerOnceRetentionStrategy.class);
         when(mockTemplate.getRetentionStrategy()).thenReturn(mockDockerOnce);
         when(mockTemplate.getNumExecutors()).thenReturn(2);
 
         assertThat(notAllowedStrategy(mockTemplate), is(true));
     }
-
 
     @Test
     public void demandRetention() throws Descriptor.FormException {

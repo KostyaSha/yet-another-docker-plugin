@@ -1,27 +1,25 @@
 package com.github.kostyasha.yad.launcher;
 
 import hudson.slaves.DumbSlave;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@WithJenkins
 public class DockerComputerJNLPLauncherTest {
-    @Rule
-    public JenkinsRule jenkins = new JenkinsRule();
-
     @Test
-    public void slaveAgentJnlpIncludesConfiguredTunnel() throws Exception {
+    public void slaveAgentJnlpIncludesConfiguredTunnel(JenkinsRule jenkins) throws Exception {
         DockerComputerJNLPLauncher launcher = new DockerComputerJNLPLauncher();
         launcher.setTunnel("agents.example.test:31067");
 
-        assertThat(slaveAgentJnlp("with-tunnel", launcher),
+        assertThat(slaveAgentJnlp(jenkins, "with-tunnel", launcher),
                 containsString("<argument>-tunnel</argument><argument>agents.example.test:31067</argument>"));
-        assertThat(slaveAgentJnlp("without-tunnel", new DockerComputerJNLPLauncher()),
+        assertThat(slaveAgentJnlp(jenkins, "without-tunnel", new DockerComputerJNLPLauncher()),
                 not(containsString("<argument>-tunnel</argument>")));
     }
 
@@ -33,7 +31,7 @@ public class DockerComputerJNLPLauncherTest {
         assertEquals("/opt/jenkins/agent runtime.jar", prepared.getAgentJarPath());
     }
 
-    private String slaveAgentJnlp(String name, DockerComputerJNLPLauncher launcher) throws Exception {
+    private String slaveAgentJnlp(JenkinsRule jenkins, String name, DockerComputerJNLPLauncher launcher) throws Exception {
         DockerComputerLauncher prepared = launcher.getPreparedLauncher(null, null, null);
         jenkins.jenkins.addNode(new DumbSlave(name, "/tmp/agent", prepared));
 

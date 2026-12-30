@@ -9,22 +9,21 @@ import org.htmlunit.HttpMethod;
 import org.htmlunit.WebRequest;
 import org.htmlunit.html.HtmlSelect;
 import org.htmlunit.util.NameValuePair;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@WithJenkins
 public class DockerRegistryAuthCredentialsTest {
-    @Rule public JenkinsRule j = new JenkinsRule();
-
     @Test
-    public void createsControllerOnlyRegistryCredential() throws Exception {
+    public void createsControllerOnlyRegistryCredential(JenkinsRule j) throws Exception {
         try (JenkinsRule.WebClient client = j.createWebClient()) {
             client.getOptions().setJavaScriptEnabled(false);
             var page = client.goTo("credentials/store/system/domain/_/dialog2?kind="

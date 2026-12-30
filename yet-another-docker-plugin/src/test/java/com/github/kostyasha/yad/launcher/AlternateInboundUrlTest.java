@@ -7,10 +7,13 @@ import hudson.slaves.DumbSlave;
 import hudson.slaves.JNLPLauncher;
 import hudson.slaves.SlaveComputer;
 import jenkins.model.JenkinsLocationConfiguration;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.EnabledIf;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import java.io.File;
 import java.io.InputStream;
@@ -21,50 +24,52 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeFalse;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@WithJenkins
 public class AlternateInboundUrlTest {
-    @Rule public JenkinsRule j = new JenkinsRule();
-    @Rule public TemporaryFolder temp = new TemporaryFolder();
+    @TempDir
+    Path temp;
 
     @Test
-    public void shellAgentConnectsThroughAlternateUrlAndTunnel() throws Exception {
-        assumeFalse(Functions.isWindows());
-        connectAgent(false, true, false);
+    @DisabledOnOs(OS.WINDOWS)
+    public void shellAgentConnectsThroughAlternateUrlAndTunnel(JenkinsRule j) throws Exception {
+        connectAgent(j, false, true, false);
     }
 
     @Test
-    public void powerShellAgentConnectsThroughAlternateUrlAndTunnel() throws Exception {
-        assumeTrue("PowerShell is required", Functions.isWindows() || Arrays.stream(System.getenv("PATH").split(File.pathSeparator))
-                .anyMatch(dir -> Files.isExecutable(Path.of(dir, "pwsh"))));
-        connectAgent(true, true, false);
+    @EnabledIf(value = "hasPowerShell", disabledReason = "PowerShell is required")
+    public void powerShellAgentConnectsThroughAlternateUrlAndTunnel(JenkinsRule j) throws Exception {
+        connectAgent(j, true, true, false);
     }
 
     @Test
-    public void shellAgentUsesLocalJarWithAlternateUrl() throws Exception {
-        assumeFalse(Functions.isWindows());
-        connectAgent(false, true, true);
+    @DisabledOnOs(OS.WINDOWS)
+    public void shellAgentUsesLocalJarWithAlternateUrl(JenkinsRule j) throws Exception {
+        connectAgent(j, false, true, true);
     }
 
     @Test
-    public void shellAgentUsesLocalJarWithDefaultUrl() throws Exception {
-        assumeFalse(Functions.isWindows());
-        connectAgent(false, false, true);
+    @DisabledOnOs(OS.WINDOWS)
+    public void shellAgentUsesLocalJarWithDefaultUrl(JenkinsRule j) throws Exception {
+        connectAgent(j, false, false, true);
     }
 
     @Test
-    public void powerShellAgentUsesLocalJar() throws Exception {
-        assumeTrue("PowerShell is required", Functions.isWindows() || Arrays.stream(System.getenv("PATH").split(File.pathSeparator))
-                .anyMatch(dir -> Files.isExecutable(Path.of(dir, "pwsh"))));
-        connectAgent(true, true, true);
+    @EnabledIf(value = "hasPowerShell", disabledReason = "PowerShell is required")
+    public void powerShellAgentUsesLocalJar(JenkinsRule j) throws Exception {
+        connectAgent(j, true, true, true);
     }
 
-    private void connectAgent(boolean powerShell, boolean alternateUrl, boolean localJar) throws Exception {
+    static boolean hasPowerShell() {
+        return Functions.isWindows() || Arrays.stream(System.getenv("PATH").split(File.pathSeparator))
+                .anyMatch(dir -> Files.isExecutable(Path.of(dir, "pwsh")));
+    }
+
+    private void connectAgent(JenkinsRule j, boolean powerShell, boolean alternateUrl, boolean localJar) throws Exception {
         String reachable = j.getURL().toExternalForm();
         JenkinsLocationConfiguration.get().setUrl(alternateUrl ? "http://127.0.0.1:0/unreachable/" : reachable);
         j.jenkins.setSlaveAgentPort(0);
@@ -73,7 +78,7 @@ public class AlternateInboundUrlTest {
         docker.setTunnel("127.0.0.1:" + j.jenkins.getTcpSlaveAgentListener().getPort());
         JNLPLauncher inbound = docker.getLauncher();
 
-        Path root = temp.newFolder("agent with spaces").toPath();
+        Path root = Files.createDirectory(temp.resolve("agent with spaces"));
         if (localJar) {
             Path jar = root.resolve("preinstalled agent's $runtime.jar");
             Files.write(jar, new Slave.JnlpJar("slave.jar").readFully());
@@ -110,12 +115,12 @@ public class AlternateInboundUrlTest {
                 while (computer.isOffline() && process.isAlive() && System.nanoTime() < deadline) {
                     Thread.sleep(100);
                 }
-                assertTrue("Remoting did not connect through the configured URL and tunnel", computer.isOnline());
-                assertTrue("Remoting did not use the agent work directory", Files.isDirectory(root.resolve("remoting")));
+                assertTrue(computer.isOnline(), "Remoting did not connect through the configured URL and tunnel");
+                assertTrue(Files.isDirectory(root.resolve("remoting")), "Remoting did not use the agent work directory");
                 if (localJar) {
-                    assertFalse("The bootstrap downloaded slave.jar", Files.exists(root.resolve("slave.jar")));
+                    assertFalse(Files.exists(root.resolve("slave.jar")), "The bootstrap downloaded slave.jar");
                 } else {
-                    assertTrue("The bootstrap did not download slave.jar", Files.isRegularFile(root.resolve("slave.jar")));
+                    assertTrue(Files.isRegularFile(root.resolve("slave.jar")), "The bootstrap did not download slave.jar");
                 }
             } finally {
                 process.descendants().forEach(ProcessHandle::destroyForcibly);
@@ -128,7 +133,7 @@ public class AlternateInboundUrlTest {
 
     private Process startBootstrap(Map<String, String> values, boolean powerShell) throws Exception {
         String extension = powerShell ? ".ps1" : ".sh";
-        Path script = temp.getRoot().toPath().resolve("init" + extension);
+        Path script = temp.resolve("init" + extension);
         try (InputStream resource = DockerComputerJNLPLauncher.class.getResourceAsStream("DockerComputerJNLPLauncher/init" + extension)) {
             assertNotNull(resource);
             Files.copy(resource, script);

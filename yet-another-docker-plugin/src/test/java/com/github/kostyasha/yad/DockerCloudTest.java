@@ -17,11 +17,12 @@ import hudson.slaves.EnvironmentVariablesNodeProperty;
 import org.hamcrest.Matcher;
 import org.htmlunit.html.HtmlCheckBoxInput;
 import org.jenkinsci.plugins.docker.commons.credentials.DockerServerCredentials;
-import org.junit.ClassRule;
-import org.junit.Test;
-import org.junit.rules.ExternalResource;
-import org.junit.rules.RuleChain;
+import org.junit.jupiter.api.AutoClose;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import java.util.ArrayList;
 
@@ -32,19 +33,27 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.core.Is.is;
 
 /**
- * Ensure that configuration is the same after configRoundTrip.
- * In one large test because in Cloud it one big page.
+ * Ensure that the cloud configuration survives a round trip through the configuration page.
  *
  * @author Kanstantsin Shautsou
  */
+@WithJenkins
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class DockerCloudTest {
-    public static JenkinsRule j = new JenkinsRule();
+    // JenkinsExtension only tears down rules injected at method scope.
+    @AutoClose("after")
+    private JenkinsRule j;
+    private PreparedCloud clouds;
 
-    public static PreparedCloud clouds = new PreparedCloud();
+    @BeforeAll
+    void setUp(JenkinsRule j) throws Exception {
+        this.j = j;
+        clouds = new PreparedCloud(j);
+    }
 
-    public static class PreparedCloud extends ExternalResource {
-        public DockerCloud before;
-        public DockerCloud after;
+    private static class PreparedCloud {
+        final DockerCloud before;
+        final DockerCloud after;
 
         public DockerSlaveTemplate getTemplateAfter() {
             return after.getTemplates().get(0);
@@ -62,8 +71,7 @@ public class DockerCloudTest {
             return getTemplateBefore().getDockerContainerLifecycle();
         }
 
-        @Override
-        public void before() throws Exception {
+        PreparedCloud(JenkinsRule j) throws Exception {
             final DockerServerCredentials dockerServerCredentials = new DockerServerCredentials(
                     CredentialsScope.GLOBAL, // scope
                     null, // id
@@ -162,9 +170,6 @@ public class DockerCloudTest {
             after = (DockerCloud) j.jenkins.getCloud("docker-cloud");
         }
     }
-
-    @ClassRule
-    public static RuleChain chain = RuleChain.outerRule(j).around(clouds);
 
     @Test
     public void dockerCloud() {

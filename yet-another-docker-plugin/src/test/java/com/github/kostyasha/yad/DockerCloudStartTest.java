@@ -15,14 +15,15 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.InOrder;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.doThrow;
@@ -48,7 +49,7 @@ public class DockerCloudStartTest {
     private final DockerContainerLifecycle lifecycle = new DockerContainerLifecycle();
     private final DockerCloud cloud = new DockerCloud("docker-cloud", List.of(), 1, connector);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         lifecycle.setImage(IMAGE);
         when(template.getDockerContainerLifecycle()).thenReturn(lifecycle);
@@ -140,7 +141,8 @@ public class DockerCloudStartTest {
         verify(remove).exec();
     }
 
-    @Test(timeout = 15_000)
+    @Test
+    @Timeout(15)
     public void logTimeoutClosesStreamAndRemovesContainer() throws Exception {
         IllegalStateException failure = new IllegalStateException("start failed");
         doThrow(failure).when(start).exec();
@@ -157,7 +159,8 @@ public class DockerCloudStartTest {
         verify(remove).exec();
     }
 
-    @Test(timeout = 15_000)
+    @Test
+    @Timeout(15)
     public void timeoutAlsoCoversOpeningLogStream() {
         IllegalStateException failure = new IllegalStateException("start failed");
         doThrow(failure).when(start).exec();

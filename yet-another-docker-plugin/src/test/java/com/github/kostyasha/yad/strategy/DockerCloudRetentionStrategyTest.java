@@ -16,10 +16,10 @@ import hudson.slaves.Cloud;
 import hudson.slaves.RetentionStrategy;
 import org.jenkinsci.plugins.cloudstats.CloudStatistics;
 import org.jenkinsci.plugins.cloudstats.ProvisioningActivity;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
-import org.jvnet.hudson.test.recipes.LocalData;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
+import org.jvnet.hudson.test.junit.jupiter.WithLocalData;
 
 import java.io.IOException;
 import java.util.List;
@@ -32,11 +32,11 @@ import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -49,13 +49,11 @@ import static org.mockito.Mockito.when;
 /**
  * @author Kanstantsin Shautsou
  */
+@WithJenkins
 public class DockerCloudRetentionStrategyTest {
-    @Rule
-    public JenkinsRule jenkinsRule = new JenkinsRule();
-
-    @LocalData
+    @WithLocalData
     @Test
-    public void testConfig() {
+    public void testConfig(JenkinsRule jenkinsRule) {
         final Cloud cloud = jenkinsRule.getInstance().getCloud("ff");
         assertThat(cloud, instanceOf(DockerCloud.class));
 
@@ -71,7 +69,7 @@ public class DockerCloudRetentionStrategyTest {
     }
 
     @Test
-    public void releasesQueueLockButKeepsNodeUntilCleanupFinishes() throws Exception {
+    public void releasesQueueLockButKeepsNodeUntilCleanupFinishes(JenkinsRule jenkinsRule) throws Exception {
         DockerConnector connector = mock(DockerConnector.class);
         DockerClient client = mock(DockerClient.class);
         when(connector.getClient()).thenReturn(client);
@@ -125,7 +123,7 @@ public class DockerCloudRetentionStrategyTest {
     }
 
     @Test
-    public void retriesTerminationOfAnAlreadySuspendedComputer() throws Exception {
+    public void retriesTerminationOfAnAlreadySuspendedComputer(JenkinsRule jenkinsRule) throws Exception {
         DockerCloudRetentionStrategy strategy = new DockerCloudRetentionStrategy(0);
         DockerComputer computer = mock(DockerComputer.class);
         DockerSlave node = mock(DockerSlave.class);

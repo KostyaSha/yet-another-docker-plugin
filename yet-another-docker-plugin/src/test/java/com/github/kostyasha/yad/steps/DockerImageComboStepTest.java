@@ -17,11 +17,10 @@ import hudson.remoting.Callable;
 import hudson.slaves.DumbSlave;
 import org.apache.commons.io.FileUtils;
 import org.jenkinsci.remoting.RoleChecker;
-import org.junit.Ignore;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 import java.io.File;
 import java.util.Collections;
@@ -35,15 +34,10 @@ import static org.hamcrest.core.IsNull.notNullValue;
 /**
  * @author Kanstantsin Shautsou
  */
+@WithJenkins
 public class DockerImageComboStepTest {
 
-    @Rule
-    public TemporaryFolder folder = new TemporaryFolder();
-
-    @Rule
-    public JenkinsRule jRule = new JenkinsRule();
-
-    @Ignore
+    @Disabled
     @Test
     public void yaml() {
         final CredentialsYADockerConnector dockerConnector = new CredentialsYADockerConnector()
@@ -64,9 +58,9 @@ public class DockerImageComboStepTest {
 
     }
 
-    @Ignore
+    @Disabled
     @Test
-    public void testComboBuild() throws Throwable {
+    public void testComboBuild(JenkinsRule jRule) throws Throwable {
         jRule.getInstance().setNumExecutors(0);
 //        jRule.createSlave();
 //        jRule.createSlave("my-slave", "remote-slave", new EnvVars());
@@ -129,7 +123,6 @@ public class DockerImageComboStepTest {
 
         @Override
         public String call() throws Throwable {
-//                File tempFolder = folder.newFolder();
             File tempFolder = new File("/home/vagrant/jenkins2/docker");
             File dockerfile = new File(tempFolder, "Dockerfile");
             String dockerfileContent = "FROM busybox\nRUN echo hello";

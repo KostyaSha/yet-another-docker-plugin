@@ -8,26 +8,29 @@ import hudson.slaves.RetentionStrategy;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@WithJenkins
 public class DockerAgentBuildActionTest {
-    @Rule public JenkinsRule j = new JenkinsRule();
-    @Rule public TemporaryFolder tmp = new TemporaryFolder();
+    @TempDir
+    Path tmp;
 
     @Test
-    public void retainsFreestyleMetadataAfterAgentRemovalAndBuildReload() throws Exception {
-        DockerSlave node = addAgent("worker-a", "container-a", """
+    public void retainsFreestyleMetadataAfterAgentRemovalAndBuildReload(JenkinsRule j) throws Exception {
+        DockerSlave node = addAgent(j, "worker-a", "container-a", """
                 {"Node":{"Name":"docker-worker","ID":"worker-id"}}
                 """);
         FreeStyleProject job = j.createFreeStyleProject();
@@ -56,9 +59,9 @@ public class DockerAgentBuildActionTest {
     }
 
     @Test
-    public void recordsEveryPipelineAgentOnce() throws Exception {
-        addAgent("worker-a", "container-a", "{}");
-        addAgent("worker-b", "container-b", "{}");
+    public void recordsEveryPipelineAgentOnce(JenkinsRule j) throws Exception {
+        addAgent(j, "worker-a", "container-a", "{}");
+        addAgent(j, "worker-b", "container-b", "{}");
         WorkflowJob job = j.createProject(WorkflowJob.class);
         job.setDefinition(new CpsFlowDefinition("""
                 parallel a: { node('worker-a') {} }, b: { node('worker-b') {} }
@@ -73,9 +76,9 @@ public class DockerAgentBuildActionTest {
                 .map(DockerAgentBuildAction.Agent::getContainerId).collect(Collectors.toSet()));
     }
 
-    private DockerSlave addAgent(String name, String containerId, String inspection) throws Exception {
+    private DockerSlave addAgent(JenkinsRule j, String name, String containerId, String inspection) throws Exception {
         DockerSlaveTemplate template = new DockerSlaveTemplate();
-        template.setRemoteFs(tmp.newFolder(name).getAbsolutePath());
+        template.setRemoteFs(Files.createDirectory(tmp.resolve(name)).toString());
         template.setRetentionStrategy(RetentionStrategy.INSTANCE);
         DockerContainerLifecycle lifecycle = new DockerContainerLifecycle();
         lifecycle.setImage("agent-image:latest");
